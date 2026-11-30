@@ -5044,6 +5044,7 @@ btn.addEventListener('click',go);btn.focus({preventScroll:true});
 .xcode{font:700 19px monospace;background:#000a;border:1px dashed #f4d68c;border-radius:12px;padding:14px;user-select:all;overflow-wrap:anywhere}
 body.xlocked>*:not(#xlock):not(#bv):not(#toast){visibility:hidden!important}
 body.xlocked #toast{z-index:2147483646}
+#rail .xout{width:100%;justify-content:center;margin:0 0 10px;font-weight:700}
 </style>
 <script>
 /* ===== EXTRAS: calendario, seguridad, bóveda y manual ===== */
@@ -5257,7 +5258,7 @@ function restore(){pick('.txt,text/plain',false,async f=>{let p,raw,data;
 /* ---------- MANUAL ---------- */
 const M=[
 ['Primeros pasos',['Toca <b>Entrar a mi aplicación</b> en la bienvenida.','Agrega tus cuentas: banco, billetera y efectivo.','En <b>Saldo inicial</b> escribe cuánto tenías al comenzar el año.','Anota tu primer ingreso o gasto.']],
-['Moverte por la aplicación',['El botón <b>☰ Menú</b> abre Inicio, Juegos, Calendario, Bóveda, Seguridad, Manual, Respaldo, ajustes e impuestos.','En el celular, la barra de abajo lleva a Inicio, Ingreso, Gasto y Mis cuentas; <b>Más</b> muestra las demás secciones.','Arriba en Inicio puedes cambiar de año.']],
+['Moverte por la aplicación',['El botón <b>☰ Menú</b> abre Inicio, Juegos, Calendario, Bóveda, Seguridad, Manual, Respaldo, ajustes e impuestos.','Para salir, toca <b>☰ Menú → 🚪 Salir</b>. Vuelve la bienvenida y, si activaste la seguridad, pide huella, código o patrón.','En el celular, la barra de abajo lleva a Inicio, Ingreso, Gasto y Mis cuentas; <b>Más</b> muestra las demás secciones.','Arriba en Inicio puedes cambiar de año.']],
 ['Cuentas y 4×1000',['En <b>4×1000</b> escoges tus cuentas una sola vez.','Marca la cuenta exenta: la app calcula cuándo descontar el impuesto según el tipo de cuenta.','Incluye un simulador para saber el costo antes de pagar.']],
 ['Ingresos',['Escribe el valor, la fecha, la descripción y la cuenta; luego guarda.','Si se repite, usa <b>Repetir en otros meses</b>.','Un préstamo recibido se escribe como “desembolso” y pasa a Deudas y préstamos.','Las donaciones recibidas tienen su propia sección.']],
 ['Gastos y pérdidas',['Anota compras y consumos pagados desde tus cuentas o en efectivo.','El 4×1000 se calcula solo.','Robos, estafas y daños se anotan en la sección de pérdidas.']],
@@ -5279,9 +5280,12 @@ PAGES.manual=function(){return head('📘 Manual de uso','Busca un tema o toca u
 document.addEventListener('input',e=>{if(e.target.id!=='x_find')return;const q=norm(e.target.value.trim());let n=0;M.forEach((s,i)=>{const hit=!q||norm(s[0]+' '+s[1].join(' ').replace(/<[^>]+>/g,'')).includes(q);if(hit)n++;const d=$q('#xm'+i);d.hidden=!hit;d.open=!!q&&hit;$q(`#x_idx [data-n="${i}"]`).hidden=!hit});$q('#x_none').hidden=n>0});
 
 /* ---------- eventos y menú ---------- */
+function salir(){MK=null;history.replaceState(null,'',location.pathname+location.search);location.reload()}
 document.addEventListener('change',e=>{if(e.target.id==='x_flag'){E.flag=e.target.value;saveE();calRefresh()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-x]');if(!b||locked)return;const a=b.dataset.x,id=b.dataset.id,ev=E.events.find(v=>v.id===id);
-  const act={evnew:()=>evForm(id),evedit:()=>evForm(ev.date,id),
+  const act={logout:()=>{closeMenu();save();if(SAVE_FAIL)return toast('No se pudo guardar. Descarga un respaldo antes de salir.');
+      if(!meta){modal('<h3>Activa la seguridad</h3><p>Sin código, patrón o huella, cualquiera que abra la app en este celular puede entrar.</p><div class="row"><button class="btn pri" data-go="secur" data-close>Activar seguridad</button><button class="btn" id="x_out">Salir de todos modos</button></div>');$q('#x_out').onclick=salir}else salir()},
+    evnew:()=>evForm(id),evedit:()=>evForm(ev.date,id),
     evdel:()=>ask('¿Eliminar el evento “'+ev.title+'”?',()=>{E.events=E.events.filter(v=>v.id!==id);saveE();calRefresh()},'Sí, eliminar'),
     ics:()=>deliver('Evento para tu calendario','evento-'+ev.date+'.ics',new Blob([icsText(ev)],{type:'text/calendar'}),'<p class="sm muted">Descárgalo y ábrelo con tu aplicación de calendario.</p>'),
     calupd:()=>{resetHol();const d=new Date();UI.cal={y:d.getFullYear(),m:d.getMonth()};calRefresh();toast('Calendario actualizado a hoy')},
@@ -5300,6 +5304,7 @@ IC.secur='M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4M12 15v2';
 IC.manual='M4 5a3 3 0 0 1 3-2h13v16H7a3 3 0 0 0-3 2zM4 5v16M9 8h7M9 12h5';
 K('n_vault','Bóveda de archivos importantes','Important files vault');K('n_secur','Seguridad','Security');K('n_manual','Manual de uso','User manual');
 NAV.splice(NAV.findIndex(n=>n[0]==='cal')+1,0,['vault','vault'],['secur','secur'],['manual','manual']);
+const nav0=renderNav;renderNav=function(){nav0();const b=$q('#rail .railx');if(b)b.insertAdjacentHTML('afterend','<button class="btn xout" data-x="logout">🚪 Salir</button>')};
 render();
 if(meta){lock();const b=$q('#bv button');if(b&&meta.bio&&bioOK())b.addEventListener('click',async()=>{try{await unlocked(await bioRaw())}catch(e){}})}
 setInterval(remind,30000);setTimeout(remind,1500);
